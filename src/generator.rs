@@ -218,6 +218,13 @@ fn append_addons_install(s: &mut ScriptBuilder, addons: &[Addon]) {
 }
 
 pub fn generate(config: &Config) -> String {
+    match config.format {
+        crate::config::ScriptFormat::Bash => generate_bash(config),
+        crate::config::ScriptFormat::PowerShell => crate::generator_ps1::generate_ps1(config),
+    }
+}
+
+fn generate_bash(config: &Config) -> String {
     let mut s = ScriptBuilder::new();
 
     s.line("#!/usr/bin/env bash");
@@ -528,6 +535,8 @@ mod tests {
             worker_token: None,
             script_path: "test.sh".to_string(),
             execute_after: false,
+            format: ScriptFormat::Bash,
+            package_manager: PackageManager::Winget,
         }
     }
 
@@ -543,6 +552,8 @@ mod tests {
             worker_token: Some("token123".to_string()),
             script_path: "test.sh".to_string(),
             execute_after: false,
+            format: ScriptFormat::Bash,
+            package_manager: PackageManager::Winget,
         }
     }
 
@@ -686,6 +697,23 @@ mod tests {
             result,
             "echo hello\n\n\n# --- test section ---\n\n# this is a comment\nexit 0\n"
         );
+    }
+
+    #[test]
+    fn generate_dispatches_to_ps1_for_powershell_format() {
+        let mut config = master_config(Distribution::Kind);
+        config.format = crate::config::ScriptFormat::PowerShell;
+        let script = generate(&config);
+        assert!(script.contains("Administrator"));
+        assert!(script.contains("kind create cluster"));
+    }
+
+    #[test]
+    fn generate_dispatches_to_bash_by_default() {
+        let config = master_config(Distribution::Kind);
+        let script = generate(&config);
+        assert!(script.starts_with("#!/usr/bin/env bash"));
+        assert!(script.contains("kind create cluster"));
     }
 }
 
