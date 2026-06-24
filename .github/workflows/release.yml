@@ -1,0 +1,99 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - "v*"
+
+jobs:
+  build:
+    name: Build ${{ matrix.target }}
+    strategy:
+      matrix:
+        include:
+          - os: ubuntu-latest
+            target: x86_64-unknown-linux-gnu
+            suffix: ""
+            archive: tar.gz
+          - os: macos-latest
+            target: x86_64-apple-darwin
+            suffix: ""
+            archive: tar.gz
+          - os: windows-latest
+            target: x86_64-pc-windows-msvc
+            suffix: ".exe"
+            archive: zip
+    runs-on: ${{ matrix.os }}
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Rust toolchain
+        uses: actions-rust-lang/setup-rust-toolchain@v1
+
+      - name: Cache cargo dependencies
+        uses: Swatinem/rust-cache@v2
+
+      - name: Extract version from tag
+        shell: bash
+        run: echo "VERSION=${GITHUB_REF_NAME#v}" >> $GITHUB_ENV
+
+      - name: Build release
+        run: cargo build --release
+
+      - name: Prepare archive (Unix)
+        if: runner.os != 'Windows'
+        shell: bash
+        run: |
+          mkdir -p dist
+          cp "target/release/k8s-installer${{ matrix.suffix }}" "dist/k8s-installer-v${{ env.VERSION }}-${{ matrix.target }}"
+          cp "target/release/k8s-installer${{ matrix.suffix }}" "dist/k8s-installer-latest"
+          cd dist
+          tar czf "k8s-installer-v${{ env.VERSION }}-${{ matrix.target }}.${{ matrix.archive }}" \
+            "k8s-installer-v${{ env.VERSION }}-${{ matrix.target }}"
+
+      - name: Prepare archive (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Path dist -Force
+          Copy-Item "target/release/k8s-installer.exe" "dist/k8s-installer-v$env:VERSION-x86_64-pc-windows-msvc.exe"
+          Copy-Item "target/release/k8s-installer.exe" "dist/k8s-installer-latest.exe"
+          Compress-Archive -Path "dist/k8s-installer-v$env:VERSION-x86_64-pc-windows-msvc.exe" `
+            -DestinationPath "dist/k8s-installer-v$env:VERSION-x86_64-pc-windows-msvc.zip"
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.target }}
+          path: dist/
+
+  create-release:
+    name: Create Release
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+
+    steps:
+      - name: Download all artifacts
+        uses: actions/download-artifact@v4
+        with:
+          path: artifacts
+
+      - name: Extract version
+        shell: bash
+        run: echo "VERSION=${GITHUB_REF_NAME#v}" >> $GITHUB_ENV
+
+      - name: Create Release
+        uses: softprops/action-gh-release@v2
+        with:
+          name: v${{ env.VERSION }}
+          tag_name: ${{ github.ref_name }}
+          body: |
+            ## k8s-installer v${{ env.VERSION }}
+
+            See [CHANGELOG](CHANGELOG.md) for release notes.
+          files: |
+            artifacts/**/*.tar.gz
+            artifacts/**/*.zip
