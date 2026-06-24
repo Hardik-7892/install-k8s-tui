@@ -1,5 +1,25 @@
 # Changelog
 
+## [0.1.2] - 2026-06-24
+
+### Added
+
+- PowerShell output mode (`--format ps1`) for kind and minikube on Windows via Docker Desktop
+- Self-elevation to Administrator in generated `.ps1` scripts
+- Docker Desktop auto-detection with install prompt (winget/chocolatey/scoop/direct)
+- `--package-manager` CLI flag to choose Windows package manager
+- Format selection screen in both ratatui TUI and dialoguer prompt mode
+- Auto-append `.ps1` extension when PowerShell format is selected
+
+### Changed
+
+- `generate()` now dispatches between bash and PowerShell generators
+- Non-interactive mode accepts `--format` and `--package-manager`
+
+### Tests
+
+- 18 new unit tests for ScriptFormat, PackageManager, and PowerShell generation
+
 ## [0.1.1] - 2026-06-24
 
 ### Fixed
