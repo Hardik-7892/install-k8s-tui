@@ -375,7 +375,10 @@ fn generate_k3s_master(s: &mut ScriptBuilder, config: &Config) {
 fn generate_k3s_worker(s: &mut ScriptBuilder, config: &Config) {
     s.section("Install k3s (worker)");
     if let (Some(ip), Some(token)) = (&config.worker_master_ip, &config.worker_token) {
-        s.line(format!("curl -sfL https://get.k3s.io | K3S_URL=https://{}:6443 K3S_TOKEN={} sh -", ip, token));
+        s.line(format!(
+            "curl -sfL https://get.k3s.io | K3S_URL=https://{}:6443 K3S_TOKEN={} sh -",
+            ip, token
+        ));
     } else {
         s.comment("Set these variables with your master details");
         s.line("K3S_URL=\"https://<master-ip>:6443\"");
