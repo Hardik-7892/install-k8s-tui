@@ -53,11 +53,8 @@ impl Args {
     pub fn to_config(&self) -> Config {
         let mut config = Config::new();
 
-        config.os = self.os.as_ref().and_then(|s| Os::from_str(s));
-        config.distribution = self
-            .distribution
-            .as_ref()
-            .and_then(|s| Distribution::from_str(s));
+        config.os = self.os.as_ref().and_then(|s| s.parse().ok());
+        config.distribution = self.distribution.as_ref().and_then(|s| s.parse().ok());
         config.role = self
             .role
             .as_ref()
@@ -70,16 +67,16 @@ impl Args {
         if let Some(runtimes) = &self.runtimes {
             config.runtimes = runtimes
                 .split(',')
-                .filter_map(|s| Runtime::from_str(s.trim()))
+                .filter_map(|s| s.trim().parse().ok())
                 .collect();
         }
 
-        config.cni = self.cni.as_ref().and_then(|s| Cni::from_str(s));
+        config.cni = self.cni.as_ref().and_then(|s| s.parse().ok());
 
         if let Some(addons) = &self.addons {
             config.addons = addons
                 .split(',')
-                .filter_map(|s| Addon::from_str(s.trim()))
+                .filter_map(|s| s.trim().parse().ok())
                 .collect();
         }
 

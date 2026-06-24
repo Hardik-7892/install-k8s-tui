@@ -23,15 +23,18 @@ impl Os {
             (Os::Fedora, "Fedora", "Cutting-edge, dnf-based"),
         ]
     }
+}
 
-    pub fn from_str(s: &str) -> Option<Os> {
+impl std::str::FromStr for Os {
+    type Err = ();
+    fn from_str(s: &str) -> Result<Self, Self::Err> {
         match s.to_lowercase().as_str() {
-            "ubuntu" => Some(Os::Ubuntu),
-            "debian" => Some(Os::Debian),
-            "rhel" => Some(Os::Rhel),
-            "centos" => Some(Os::Centos),
-            "fedora" => Some(Os::Fedora),
-            _ => None,
+            "ubuntu" => Ok(Os::Ubuntu),
+            "debian" => Ok(Os::Debian),
+            "rhel" => Ok(Os::Rhel),
+            "centos" => Ok(Os::Centos),
+            "fedora" => Ok(Os::Fedora),
+            _ => Err(()),
         }
     }
 }
@@ -75,15 +78,18 @@ impl Distribution {
             ),
         ]
     }
+}
 
-    pub fn from_str(s: &str) -> Option<Distribution> {
+impl std::str::FromStr for Distribution {
+    type Err = ();
+    fn from_str(s: &str) -> Result<Self, Self::Err> {
         match s.to_lowercase().as_str() {
-            "kubeadm" => Some(Distribution::Kubeadm),
-            "k3s" => Some(Distribution::K3s),
-            "minikube" => Some(Distribution::Minikube),
-            "kind" => Some(Distribution::Kind),
-            "microk8s" => Some(Distribution::Microk8s),
-            _ => None,
+            "kubeadm" => Ok(Distribution::Kubeadm),
+            "k3s" => Ok(Distribution::K3s),
+            "minikube" => Ok(Distribution::Minikube),
+            "kind" => Ok(Distribution::Kind),
+            "microk8s" => Ok(Distribution::Microk8s),
+            _ => Err(()),
         }
     }
 }
@@ -115,13 +121,16 @@ impl Runtime {
             ),
         ]
     }
+}
 
-    pub fn from_str(s: &str) -> Option<Runtime> {
+impl std::str::FromStr for Runtime {
+    type Err = ();
+    fn from_str(s: &str) -> Result<Self, Self::Err> {
         match s.to_lowercase().as_str() {
-            "containerd" => Some(Runtime::Containerd),
-            "cri-o" | "crio" => Some(Runtime::Crio),
-            "docker" => Some(Runtime::Docker),
-            _ => None,
+            "containerd" => Ok(Runtime::Containerd),
+            "cri-o" | "crio" => Ok(Runtime::Crio),
+            "docker" => Ok(Runtime::Docker),
+            _ => Err(()),
         }
     }
 }
@@ -159,14 +168,17 @@ impl Cni {
             ),
         ]
     }
+}
 
-    pub fn from_str(s: &str) -> Option<Cni> {
+impl std::str::FromStr for Cni {
+    type Err = ();
+    fn from_str(s: &str) -> Result<Self, Self::Err> {
         match s.to_lowercase().as_str() {
-            "calico" => Some(Cni::Calico),
-            "flannel" => Some(Cni::Flannel),
-            "cilium" => Some(Cni::Cilium),
-            "weave" => Some(Cni::Weave),
-            _ => None,
+            "calico" => Ok(Cni::Calico),
+            "flannel" => Ok(Cni::Flannel),
+            "cilium" => Ok(Cni::Cilium),
+            "weave" => Ok(Cni::Weave),
+            _ => Err(()),
         }
     }
 }
@@ -226,19 +238,22 @@ impl Addon {
             ),
         ]
     }
+}
 
-    pub fn from_str(s: &str) -> Option<Addon> {
+impl std::str::FromStr for Addon {
+    type Err = ();
+    fn from_str(s: &str) -> Result<Self, Self::Err> {
         match s.to_lowercase().replace('-', "_").as_str() {
-            "ingress_nginx" | "ingress-nginx" => Some(Addon::IngressNginx),
-            "ingress_traefik" | "ingress-traefik" => Some(Addon::IngressTraefik),
-            "ingress_haproxy" | "ingress-haproxy" => Some(Addon::IngressHaproxy),
-            "metrics_server" | "metrics-server" => Some(Addon::MetricsServer),
-            "dashboard" => Some(Addon::Dashboard),
-            "helm" => Some(Addon::Helm),
-            "storage_local_path" | "storage-local-path" => Some(Addon::StorageLocalPath),
-            "storage_longhorn" | "storage-longhorn" => Some(Addon::StorageLonghorn),
-            "storage_rook_ceph" | "storage-rook-ceph" => Some(Addon::StorageRookCeph),
-            _ => None,
+            "ingress_nginx" | "ingress-nginx" => Ok(Addon::IngressNginx),
+            "ingress_traefik" | "ingress-traefik" => Ok(Addon::IngressTraefik),
+            "ingress_haproxy" | "ingress-haproxy" => Ok(Addon::IngressHaproxy),
+            "metrics_server" | "metrics-server" => Ok(Addon::MetricsServer),
+            "dashboard" => Ok(Addon::Dashboard),
+            "helm" => Ok(Addon::Helm),
+            "storage_local_path" | "storage-local-path" => Ok(Addon::StorageLocalPath),
+            "storage_longhorn" | "storage-longhorn" => Ok(Addon::StorageLonghorn),
+            "storage_rook_ceph" | "storage-rook-ceph" => Ok(Addon::StorageRookCeph),
+            _ => Err(()),
         }
     }
 }
@@ -257,8 +272,8 @@ pub struct Config {
     pub execute_after: bool,
 }
 
-impl Config {
-    pub fn new() -> Self {
+impl Default for Config {
+    fn default() -> Self {
         Self {
             os: None,
             distribution: None,
@@ -274,25 +289,31 @@ impl Config {
     }
 }
 
+impl Config {
+    pub fn new() -> Self {
+        Self::default()
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
 
     #[test]
     fn os_from_str_valid() {
-        assert_eq!(Os::from_str("ubuntu"), Some(Os::Ubuntu));
-        assert_eq!(Os::from_str("UBUNTU"), Some(Os::Ubuntu));
-        assert_eq!(Os::from_str("debian"), Some(Os::Debian));
-        assert_eq!(Os::from_str("rhel"), Some(Os::Rhel));
-        assert_eq!(Os::from_str("centos"), Some(Os::Centos));
-        assert_eq!(Os::from_str("fedora"), Some(Os::Fedora));
+        assert_eq!("ubuntu".parse::<Os>(), Ok(Os::Ubuntu));
+        assert_eq!("UBUNTU".parse::<Os>(), Ok(Os::Ubuntu));
+        assert_eq!("debian".parse::<Os>(), Ok(Os::Debian));
+        assert_eq!("rhel".parse::<Os>(), Ok(Os::Rhel));
+        assert_eq!("centos".parse::<Os>(), Ok(Os::Centos));
+        assert_eq!("fedora".parse::<Os>(), Ok(Os::Fedora));
     }
 
     #[test]
     fn os_from_str_invalid() {
-        assert_eq!(Os::from_str("arch"), None);
-        assert_eq!(Os::from_str(""), None);
-        assert_eq!(Os::from_str("suse"), None);
+        assert_eq!("arch".parse::<Os>(), Err(()));
+        assert_eq!("".parse::<Os>(), Err(()));
+        assert_eq!("suse".parse::<Os>(), Err(()));
     }
 
     #[test]
@@ -302,26 +323,23 @@ mod tests {
 
     #[test]
     fn distribution_from_str_valid() {
+        assert_eq!("kubeadm".parse::<Distribution>(), Ok(Distribution::Kubeadm));
+        assert_eq!("k3s".parse::<Distribution>(), Ok(Distribution::K3s));
         assert_eq!(
-            Distribution::from_str("kubeadm"),
-            Some(Distribution::Kubeadm)
+            "minikube".parse::<Distribution>(),
+            Ok(Distribution::Minikube)
         );
-        assert_eq!(Distribution::from_str("k3s"), Some(Distribution::K3s));
+        assert_eq!("kind".parse::<Distribution>(), Ok(Distribution::Kind));
         assert_eq!(
-            Distribution::from_str("minikube"),
-            Some(Distribution::Minikube)
-        );
-        assert_eq!(Distribution::from_str("kind"), Some(Distribution::Kind));
-        assert_eq!(
-            Distribution::from_str("microk8s"),
-            Some(Distribution::Microk8s)
+            "microk8s".parse::<Distribution>(),
+            Ok(Distribution::Microk8s)
         );
     }
 
     #[test]
     fn distribution_from_str_invalid() {
-        assert_eq!(Distribution::from_str("openshift"), None);
-        assert_eq!(Distribution::from_str("docker"), None);
+        assert_eq!("openshift".parse::<Distribution>(), Err(()));
+        assert_eq!("docker".parse::<Distribution>(), Err(()));
     }
 
     #[test]
@@ -331,15 +349,15 @@ mod tests {
 
     #[test]
     fn runtime_from_str_valid() {
-        assert_eq!(Runtime::from_str("containerd"), Some(Runtime::Containerd));
-        assert_eq!(Runtime::from_str("cri-o"), Some(Runtime::Crio));
-        assert_eq!(Runtime::from_str("crio"), Some(Runtime::Crio));
-        assert_eq!(Runtime::from_str("docker"), Some(Runtime::Docker));
+        assert_eq!("containerd".parse::<Runtime>(), Ok(Runtime::Containerd));
+        assert_eq!("cri-o".parse::<Runtime>(), Ok(Runtime::Crio));
+        assert_eq!("crio".parse::<Runtime>(), Ok(Runtime::Crio));
+        assert_eq!("docker".parse::<Runtime>(), Ok(Runtime::Docker));
     }
 
     #[test]
     fn runtime_from_str_invalid() {
-        assert_eq!(Runtime::from_str("podman"), None);
+        assert_eq!("podman".parse::<Runtime>(), Err(()));
     }
 
     #[test]
@@ -349,21 +367,21 @@ mod tests {
 
     #[test]
     fn cni_from_str_valid() {
-        assert_eq!(Cni::from_str("calico"), Some(Cni::Calico));
-        assert_eq!(Cni::from_str("flannel"), Some(Cni::Flannel));
-        assert_eq!(Cni::from_str("cilium"), Some(Cni::Cilium));
-        assert_eq!(Cni::from_str("weave"), Some(Cni::Weave));
+        assert_eq!("calico".parse::<Cni>(), Ok(Cni::Calico));
+        assert_eq!("flannel".parse::<Cni>(), Ok(Cni::Flannel));
+        assert_eq!("cilium".parse::<Cni>(), Ok(Cni::Cilium));
+        assert_eq!("weave".parse::<Cni>(), Ok(Cni::Weave));
     }
 
     #[test]
     fn cni_from_str_case_insensitive() {
-        assert_eq!(Cni::from_str("CALICO"), Some(Cni::Calico));
-        assert_eq!(Cni::from_str("Flannel"), Some(Cni::Flannel));
+        assert_eq!("CALICO".parse::<Cni>(), Ok(Cni::Calico));
+        assert_eq!("Flannel".parse::<Cni>(), Ok(Cni::Flannel));
     }
 
     #[test]
     fn cni_from_str_invalid() {
-        assert_eq!(Cni::from_str("canal"), None);
+        assert_eq!("canal".parse::<Cni>(), Err(()));
     }
 
     #[test]
@@ -373,27 +391,24 @@ mod tests {
 
     #[test]
     fn addon_from_str_valid() {
-        assert_eq!(Addon::from_str("ingress-nginx"), Some(Addon::IngressNginx));
-        assert_eq!(Addon::from_str("ingress_nginx"), Some(Addon::IngressNginx));
+        assert_eq!("ingress-nginx".parse::<Addon>(), Ok(Addon::IngressNginx));
+        assert_eq!("ingress_nginx".parse::<Addon>(), Ok(Addon::IngressNginx));
         assert_eq!(
-            Addon::from_str("ingress-traefik"),
-            Some(Addon::IngressTraefik)
+            "ingress-traefik".parse::<Addon>(),
+            Ok(Addon::IngressTraefik)
         );
+        assert_eq!("metrics-server".parse::<Addon>(), Ok(Addon::MetricsServer));
+        assert_eq!("dashboard".parse::<Addon>(), Ok(Addon::Dashboard));
+        assert_eq!("helm".parse::<Addon>(), Ok(Addon::Helm));
         assert_eq!(
-            Addon::from_str("metrics-server"),
-            Some(Addon::MetricsServer)
-        );
-        assert_eq!(Addon::from_str("dashboard"), Some(Addon::Dashboard));
-        assert_eq!(Addon::from_str("helm"), Some(Addon::Helm));
-        assert_eq!(
-            Addon::from_str("storage-local-path"),
-            Some(Addon::StorageLocalPath)
+            "storage-local-path".parse::<Addon>(),
+            Ok(Addon::StorageLocalPath)
         );
     }
 
     #[test]
     fn addon_from_str_invalid() {
-        assert_eq!(Addon::from_str("kube-proxy"), None);
+        assert_eq!("kube-proxy".parse::<Addon>(), Err(()));
     }
 
     #[test]

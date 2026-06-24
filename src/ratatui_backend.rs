@@ -220,7 +220,7 @@ fn render(frame: &mut Frame, app: &mut App) {
 
 fn render_header(frame: &mut Frame, area: Rect, app: &App) {
     let (step, total) = app.screen_index();
-    let title = format!(" k8s-installer  v0.1.0 ");
+    let title = " k8s-installer  v0.1.0 ";
     let step_text = format!(" Step {}/{} ", step, total);
 
     let header = Block::default()
@@ -228,7 +228,7 @@ fn render_header(frame: &mut Frame, area: Rect, app: &App) {
         .border_type(BorderType::Rounded)
         .border_style(Style::new().cyan())
         .title(Line::from(Span::styled(
-            &title,
+            title,
             Style::new().cyan().add_modifier(Modifier::BOLD),
         )))
         .title(
@@ -308,9 +308,7 @@ fn render_welcome(frame: &mut Frame, area: Rect) {
     let text: Vec<Line> = logo
         .iter()
         .map(|s| {
-            if s.starts_with("   ╔") || s.starts_with("   ╚") {
-                Line::from(Span::styled(*s, Style::new().cyan()))
-            } else if s.starts_with("   ║") {
+            if s.contains("╔") || s.contains("║") || s.contains("╚") {
                 Line::from(Span::styled(*s, Style::new().cyan()))
             } else if s.contains("k8s-installer") {
                 Line::from(Span::styled(

@@ -110,7 +110,7 @@ fn append_runtimes_install(s: &mut ScriptBuilder, config: &Config) {
 }
 
 fn append_cni_install(s: &mut ScriptBuilder, cni: Cni) {
-    s.section(&format!(
+    s.section(format!(
         "Install CNI: {}",
         match cni {
             Cni::Calico => "Calico",
@@ -434,7 +434,7 @@ fn generate_kind(s: &mut ScriptBuilder, config: &Config) {
     s.line("sudo systemctl enable --now docker");
     s.blank();
 
-    if config.cni.is_some() {
+    if let Some(cni) = config.cni {
         s.section("Create Kind cluster with custom CNI");
         s.line("cat <<EOF | kind create cluster --config=-");
         s.line("kind: Cluster");
@@ -443,7 +443,7 @@ fn generate_kind(s: &mut ScriptBuilder, config: &Config) {
         s.line("  disableDefaultCNI: true");
         s.line("EOF");
         s.blank();
-        append_cni_install(s, config.cni.unwrap());
+        append_cni_install(s, cni);
     } else {
         s.line("kind create cluster");
     }
