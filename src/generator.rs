@@ -110,12 +110,15 @@ fn append_runtimes_install(s: &mut ScriptBuilder, config: &Config) {
 }
 
 fn append_cni_install(s: &mut ScriptBuilder, cni: Cni) {
-    s.section(&format!("Install CNI: {}", match cni {
-        Cni::Calico => "Calico",
-        Cni::Flannel => "Flannel",
-        Cni::Cilium => "Cilium",
-        Cni::Weave => "Weave",
-    }));
+    s.section(&format!(
+        "Install CNI: {}",
+        match cni {
+            Cni::Calico => "Calico",
+            Cni::Flannel => "Flannel",
+            Cni::Cilium => "Cilium",
+            Cni::Weave => "Weave",
+        }
+    ));
     match cni {
         Cni::Calico => {
             s.line("kubectl apply -f https://raw.githubusercontent.com/projectcalico/calico/v3.28/manifests/calico.yaml");
@@ -150,7 +153,9 @@ fn append_addons_install(s: &mut ScriptBuilder, addons: &[Addon]) {
                 s.section("Install Traefik Ingress Controller");
                 s.line("helm repo add traefik https://traefik.github.io/charts");
                 s.line("helm repo update");
-                s.line("helm install traefik traefik/traefik --namespace traefik --create-namespace");
+                s.line(
+                    "helm install traefik traefik/traefik --namespace traefik --create-namespace",
+                );
             }
             Addon::IngressHaproxy => {
                 s.section("Install HAProxy Ingress Controller");
@@ -220,27 +225,23 @@ pub fn generate(config: &Config) -> String {
     s.blank();
 
     match config.role {
-        Some(Role::Master) => {
-            match config.distribution {
-                Some(Distribution::Kubeadm) => generate_kubeadm_master(&mut s, config),
-                Some(Distribution::K3s) => generate_k3s_master(&mut s, config),
-                Some(Distribution::Minikube) => generate_minikube(&mut s, config),
-                Some(Distribution::Kind) => generate_kind(&mut s, config),
-                Some(Distribution::Microk8s) => generate_microk8s(&mut s, config),
-                None => {}
+        Some(Role::Master) => match config.distribution {
+            Some(Distribution::Kubeadm) => generate_kubeadm_master(&mut s, config),
+            Some(Distribution::K3s) => generate_k3s_master(&mut s, config),
+            Some(Distribution::Minikube) => generate_minikube(&mut s, config),
+            Some(Distribution::Kind) => generate_kind(&mut s, config),
+            Some(Distribution::Microk8s) => generate_microk8s(&mut s, config),
+            None => {}
+        },
+        Some(Role::Worker) => match config.distribution {
+            Some(Distribution::Kubeadm) => generate_kubeadm_worker(&mut s, config),
+            Some(Distribution::K3s) => generate_k3s_worker(&mut s, config),
+            Some(Distribution::Minikube) | Some(Distribution::Kind) => {
+                s.comment("Minikube/Kind are single-node only; workers not applicable");
             }
-        }
-        Some(Role::Worker) => {
-            match config.distribution {
-                Some(Distribution::Kubeadm) => generate_kubeadm_worker(&mut s, config),
-                Some(Distribution::K3s) => generate_k3s_worker(&mut s, config),
-                Some(Distribution::Minikube) | Some(Distribution::Kind) => {
-                    s.comment("Minikube/Kind are single-node only; workers not applicable");
-                }
-                Some(Distribution::Microk8s) => generate_microk8s_worker(&mut s, config),
-                None => {}
-            }
-        }
+            Some(Distribution::Microk8s) => generate_microk8s_worker(&mut s, config),
+            None => {}
+        },
         None => {}
     }
 
@@ -465,7 +466,9 @@ fn generate_microk8s(s: &mut ScriptBuilder, config: &Config) {
             Cni::Calico => "community",
             Cni::Flannel | Cni::Cilium | Cni::Weave => "dns",
         };
-        s.line(format!("sudo microk8s enable {}:{}", plugin,
+        s.line(format!(
+            "sudo microk8s enable {}:{}",
+            plugin,
             match cni {
                 Cni::Calico => "calico",
                 Cni::Flannel => "flannel",
@@ -494,7 +497,10 @@ fn generate_microk8s(s: &mut ScriptBuilder, config: &Config) {
                 s.line("sudo microk8s enable hostpath-storage");
             }
             _ => {
-                s.comment(format!("Addon {:?} not available as MicroK8s addon, skipping", addon));
+                s.comment(format!(
+                    "Addon {:?} not available as MicroK8s addon, skipping",
+                    addon
+                ));
             }
         }
     }
@@ -674,7 +680,10 @@ mod tests {
         s.comment("this is a comment");
         s.line("exit 0");
         let result = s.build();
-        assert_eq!(result, "echo hello\n\n\n# --- test section ---\n\n# this is a comment\nexit 0\n");
+        assert_eq!(
+            result,
+            "echo hello\n\n\n# --- test section ---\n\n# this is a comment\nexit 0\n"
+        );
     }
 }
 

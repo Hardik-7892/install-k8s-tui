@@ -34,7 +34,6 @@ impl Os {
             _ => None,
         }
     }
-
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -49,11 +48,31 @@ pub enum Distribution {
 impl Distribution {
     pub fn all() -> &'static [(Distribution, &'static str, &'static str)] {
         &[
-            (Distribution::Kubeadm, "kubeadm", "Full K8s cluster, control-plane + workers (recommended)"),
-            (Distribution::K3s, "k3s", "Lightweight CNCF-certified K8s, single binary"),
-            (Distribution::Minikube, "minikube", "Local single-node cluster, great for learning"),
-            (Distribution::Kind, "Kind", "K8s in Docker, fast local dev clusters"),
-            (Distribution::Microk8s, "MicroK8s", "Snap-based, minimal K8s from Canonical"),
+            (
+                Distribution::Kubeadm,
+                "kubeadm",
+                "Full K8s cluster, control-plane + workers (recommended)",
+            ),
+            (
+                Distribution::K3s,
+                "k3s",
+                "Lightweight CNCF-certified K8s, single binary",
+            ),
+            (
+                Distribution::Minikube,
+                "minikube",
+                "Local single-node cluster, great for learning",
+            ),
+            (
+                Distribution::Kind,
+                "Kind",
+                "K8s in Docker, fast local dev clusters",
+            ),
+            (
+                Distribution::Microk8s,
+                "MicroK8s",
+                "Snap-based, minimal K8s from Canonical",
+            ),
         ]
     }
 
@@ -79,9 +98,21 @@ pub enum Runtime {
 impl Runtime {
     pub fn all() -> &'static [(Runtime, &'static str, &'static str)] {
         &[
-            (Runtime::Containerd, "containerd", "Industry-standard container runtime (default)"),
-            (Runtime::Crio, "CRI-O", "Lightweight CRI runtime, optimized for K8s"),
-            (Runtime::Docker, "Docker (via cri-dockerd)", "Familiar Docker experience via CRI adapter"),
+            (
+                Runtime::Containerd,
+                "containerd",
+                "Industry-standard container runtime (default)",
+            ),
+            (
+                Runtime::Crio,
+                "CRI-O",
+                "Lightweight CRI runtime, optimized for K8s",
+            ),
+            (
+                Runtime::Docker,
+                "Docker (via cri-dockerd)",
+                "Familiar Docker experience via CRI adapter",
+            ),
         ]
     }
 
@@ -106,10 +137,26 @@ pub enum Cni {
 impl Cni {
     pub fn all() -> &'static [(Cni, &'static str, &'static str)] {
         &[
-            (Cni::Flannel, "Flannel", "Simple overlay network, easy setup"),
-            (Cni::Calico, "Calico", "Feature-rich, network policies, BGP routing"),
-            (Cni::Cilium, "Cilium", "eBPF-based, advanced observability & security"),
-            (Cni::Weave, "Weave", "Simple mesh networking, easy to deploy"),
+            (
+                Cni::Flannel,
+                "Flannel",
+                "Simple overlay network, easy setup",
+            ),
+            (
+                Cni::Calico,
+                "Calico",
+                "Feature-rich, network policies, BGP routing",
+            ),
+            (
+                Cni::Cilium,
+                "Cilium",
+                "eBPF-based, advanced observability & security",
+            ),
+            (
+                Cni::Weave,
+                "Weave",
+                "Simple mesh networking, easy to deploy",
+            ),
         ]
     }
 
@@ -122,7 +169,6 @@ impl Cni {
             _ => None,
         }
     }
-
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -141,15 +187,43 @@ pub enum Addon {
 impl Addon {
     pub fn all() -> &'static [(Addon, &'static str, &'static str)] {
         &[
-            (Addon::IngressNginx, "Ingress: nginx", "NGINX Ingress Controller"),
-            (Addon::IngressTraefik, "Ingress: traefik", "Traefik Ingress Controller"),
-            (Addon::IngressHaproxy, "Ingress: haproxy", "HAProxy Ingress Controller"),
-            (Addon::MetricsServer, "Metrics Server", "Resource usage metrics (required by HPA)"),
+            (
+                Addon::IngressNginx,
+                "Ingress: nginx",
+                "NGINX Ingress Controller",
+            ),
+            (
+                Addon::IngressTraefik,
+                "Ingress: traefik",
+                "Traefik Ingress Controller",
+            ),
+            (
+                Addon::IngressHaproxy,
+                "Ingress: haproxy",
+                "HAProxy Ingress Controller",
+            ),
+            (
+                Addon::MetricsServer,
+                "Metrics Server",
+                "Resource usage metrics (required by HPA)",
+            ),
             (Addon::Dashboard, "Dashboard", "Kubernetes Web UI Dashboard"),
             (Addon::Helm, "Helm", "K8s package manager"),
-            (Addon::StorageLocalPath, "Storage: local-path", "Local path provisioner (Rancher)"),
-            (Addon::StorageLonghorn, "Storage: longhorn", "Distributed block storage"),
-            (Addon::StorageRookCeph, "Storage: rook-ceph", "Ceph storage orchestrator"),
+            (
+                Addon::StorageLocalPath,
+                "Storage: local-path",
+                "Local path provisioner (Rancher)",
+            ),
+            (
+                Addon::StorageLonghorn,
+                "Storage: longhorn",
+                "Distributed block storage",
+            ),
+            (
+                Addon::StorageRookCeph,
+                "Storage: rook-ceph",
+                "Ceph storage orchestrator",
+            ),
         ]
     }
 
@@ -228,11 +302,20 @@ mod tests {
 
     #[test]
     fn distribution_from_str_valid() {
-        assert_eq!(Distribution::from_str("kubeadm"), Some(Distribution::Kubeadm));
+        assert_eq!(
+            Distribution::from_str("kubeadm"),
+            Some(Distribution::Kubeadm)
+        );
         assert_eq!(Distribution::from_str("k3s"), Some(Distribution::K3s));
-        assert_eq!(Distribution::from_str("minikube"), Some(Distribution::Minikube));
+        assert_eq!(
+            Distribution::from_str("minikube"),
+            Some(Distribution::Minikube)
+        );
         assert_eq!(Distribution::from_str("kind"), Some(Distribution::Kind));
-        assert_eq!(Distribution::from_str("microk8s"), Some(Distribution::Microk8s));
+        assert_eq!(
+            Distribution::from_str("microk8s"),
+            Some(Distribution::Microk8s)
+        );
     }
 
     #[test]
@@ -292,11 +375,20 @@ mod tests {
     fn addon_from_str_valid() {
         assert_eq!(Addon::from_str("ingress-nginx"), Some(Addon::IngressNginx));
         assert_eq!(Addon::from_str("ingress_nginx"), Some(Addon::IngressNginx));
-        assert_eq!(Addon::from_str("ingress-traefik"), Some(Addon::IngressTraefik));
-        assert_eq!(Addon::from_str("metrics-server"), Some(Addon::MetricsServer));
+        assert_eq!(
+            Addon::from_str("ingress-traefik"),
+            Some(Addon::IngressTraefik)
+        );
+        assert_eq!(
+            Addon::from_str("metrics-server"),
+            Some(Addon::MetricsServer)
+        );
         assert_eq!(Addon::from_str("dashboard"), Some(Addon::Dashboard));
         assert_eq!(Addon::from_str("helm"), Some(Addon::Helm));
-        assert_eq!(Addon::from_str("storage-local-path"), Some(Addon::StorageLocalPath));
+        assert_eq!(
+            Addon::from_str("storage-local-path"),
+            Some(Addon::StorageLocalPath)
+        );
     }
 
     #[test]

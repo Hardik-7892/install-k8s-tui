@@ -1,13 +1,24 @@
-use dialoguer::{Confirm, Input, MultiSelect, Select};
 use console::style;
+use dialoguer::{Confirm, Input, MultiSelect, Select};
 
 use crate::config::*;
 
 pub fn run_wizard() -> Result<Config, Box<dyn std::error::Error>> {
     println!();
-    println!("{}", style("╔════════════════════════════════════╗").bold().dim());
-    println!("{}", style("║       k8s-installer v0.1.0         ║").bold().cyan());
-    println!("{}", style("╚════════════════════════════════════╝").bold().dim());
+    println!(
+        "{}",
+        style("╔════════════════════════════════════╗").bold().dim()
+    );
+    println!(
+        "{}",
+        style("║       k8s-installer v0.1.0         ║")
+            .bold()
+            .cyan()
+    );
+    println!(
+        "{}",
+        style("╚════════════════════════════════════╝").bold().dim()
+    );
     println!();
 
     let mut config = Config::new();
@@ -23,7 +34,10 @@ pub fn run_wizard() -> Result<Config, Box<dyn std::error::Error>> {
     config.os = Some(Os::all()[os_idx].0);
 
     // Distribution
-    let dist_items: Vec<&str> = Distribution::all().iter().map(|(_, name, _)| *name).collect();
+    let dist_items: Vec<&str> = Distribution::all()
+        .iter()
+        .map(|(_, name, _)| *name)
+        .collect();
     let dist_idx = Select::new()
         .with_prompt("Select Kubernetes distribution")
         .items(&dist_items)
@@ -38,7 +52,11 @@ pub fn run_wizard() -> Result<Config, Box<dyn std::error::Error>> {
         .items(&role_items)
         .default(0)
         .interact()?;
-    config.role = Some(if role_idx == 0 { Role::Master } else { Role::Worker });
+    config.role = Some(if role_idx == 0 {
+        Role::Master
+    } else {
+        Role::Worker
+    });
 
     // Container runtimes
     let runtime_items: Vec<&str> = Runtime::all().iter().map(|(_, name, _)| *name).collect();
@@ -47,7 +65,10 @@ pub fn run_wizard() -> Result<Config, Box<dyn std::error::Error>> {
         .items(&runtime_items)
         .defaults(&[true, false, false])
         .interact()?;
-    config.runtimes = runtime_indices.iter().map(|i| Runtime::all()[*i].0).collect();
+    config.runtimes = runtime_indices
+        .iter()
+        .map(|i| Runtime::all()[*i].0)
+        .collect();
 
     if config.runtimes.is_empty() {
         config.runtimes.push(Runtime::Containerd);
@@ -84,18 +105,34 @@ pub fn run_wizard() -> Result<Config, Box<dyn std::error::Error>> {
         config.worker_master_ip = Some(ip);
 
         let token: String = Input::new()
-            .with_prompt("Enter join token (from master: kubeadm token create --print-join-command)")
+            .with_prompt(
+                "Enter join token (from master: kubeadm token create --print-join-command)",
+            )
             .interact_text()?;
         config.worker_token = Some(token);
     }
 
     // Review summary
     println!();
-    println!("{}", style("═══════════════════════════════════════").bold());
-    println!("{}", style("          Configuration Summary          ").bold().cyan());
-    println!("{}", style("═══════════════════════════════════════").bold());
+    println!(
+        "{}",
+        style("═══════════════════════════════════════").bold()
+    );
+    println!(
+        "{}",
+        style("          Configuration Summary          ")
+            .bold()
+            .cyan()
+    );
+    println!(
+        "{}",
+        style("═══════════════════════════════════════").bold()
+    );
     print_summary(&config);
-    println!("{}", style("═══════════════════════════════════════").bold());
+    println!(
+        "{}",
+        style("═══════════════════════════════════════").bold()
+    );
     println!();
 
     if !Confirm::new()
@@ -123,13 +160,27 @@ pub fn run_wizard() -> Result<Config, Box<dyn std::error::Error>> {
 }
 
 fn print_summary(config: &Config) {
-    let os_name = config.os.map(|o| {
-        Os::all().iter().find(|(v, _, _)| *v == o).map(|(_, n, _)| *n).unwrap_or("?")
-    }).unwrap_or("Not set");
+    let os_name = config
+        .os
+        .map(|o| {
+            Os::all()
+                .iter()
+                .find(|(v, _, _)| *v == o)
+                .map(|(_, n, _)| *n)
+                .unwrap_or("?")
+        })
+        .unwrap_or("Not set");
 
-    let dist_name = config.distribution.map(|d| {
-        Distribution::all().iter().find(|(v, _, _)| *v == d).map(|(_, n, _)| *n).unwrap_or("?")
-    }).unwrap_or("Not set");
+    let dist_name = config
+        .distribution
+        .map(|d| {
+            Distribution::all()
+                .iter()
+                .find(|(v, _, _)| *v == d)
+                .map(|(_, n, _)| *n)
+                .unwrap_or("?")
+        })
+        .unwrap_or("Not set");
 
     let role_name = match config.role {
         Some(Role::Master) => "Master (control-plane)",
@@ -137,22 +188,49 @@ fn print_summary(config: &Config) {
         None => "Not set",
     };
 
-    let runtime_names: Vec<&str> = config.runtimes.iter().map(|r| {
-        Runtime::all().iter().find(|(v, _, _)| *v == *r).map(|(_, n, _)| *n).unwrap_or("?")
-    }).collect();
+    let runtime_names: Vec<&str> = config
+        .runtimes
+        .iter()
+        .map(|r| {
+            Runtime::all()
+                .iter()
+                .find(|(v, _, _)| *v == *r)
+                .map(|(_, n, _)| *n)
+                .unwrap_or("?")
+        })
+        .collect();
 
-    let cni_name = config.cni.map(|c| {
-        Cni::all().iter().find(|(v, _, _)| *v == c).map(|(_, n, _)| *n).unwrap_or("?")
-    }).unwrap_or("Not set");
+    let cni_name = config
+        .cni
+        .map(|c| {
+            Cni::all()
+                .iter()
+                .find(|(v, _, _)| *v == c)
+                .map(|(_, n, _)| *n)
+                .unwrap_or("?")
+        })
+        .unwrap_or("Not set");
 
-    let addon_names: Vec<&str> = config.addons.iter().map(|a| {
-        Addon::all().iter().find(|(v, _, _)| *v == *a).map(|(_, n, _)| *n).unwrap_or("?")
-    }).collect();
+    let addon_names: Vec<&str> = config
+        .addons
+        .iter()
+        .map(|a| {
+            Addon::all()
+                .iter()
+                .find(|(v, _, _)| *v == *a)
+                .map(|(_, n, _)| *n)
+                .unwrap_or("?")
+        })
+        .collect();
 
     println!("  {}  {}", style("OS:").bold(), os_name);
     println!("  {}  {}", style("Distribution:").bold(), dist_name);
     println!("  {}  {}", style("Role:").bold(), role_name);
-    println!("  {}  {}", style("Runtimes:").bold(), runtime_names.join(", "));
+    println!(
+        "  {}  {}",
+        style("Runtimes:").bold(),
+        runtime_names.join(", ")
+    );
     if config.role == Some(Role::Master) {
         println!("  {}  {}", style("CNI:").bold(), cni_name);
         if !addon_names.is_empty() {

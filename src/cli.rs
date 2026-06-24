@@ -1,5 +1,5 @@
-use clap::Parser;
 use crate::config::*;
+use clap::Parser;
 
 #[derive(Parser)]
 #[command(name = "k8s-installer", about = "Interactive Kubernetes installer TUI")]
@@ -7,7 +7,11 @@ pub struct Args {
     #[arg(short, long, help = "Use dialoguer prompts instead of ratatui TUI")]
     pub simple: bool,
 
-    #[arg(short = 'o', long = "output", help = "Save script to FILE [default: install-k8s.sh]")]
+    #[arg(
+        short = 'o',
+        long = "output",
+        help = "Save script to FILE [default: install-k8s.sh]"
+    )]
     pub script_path: Option<String>,
 
     #[arg(short, long, help = "Execute script immediately after generation")]
@@ -22,7 +26,10 @@ pub struct Args {
     #[arg(long, help = "Node role (master/worker)")]
     pub role: Option<String>,
 
-    #[arg(long, help = "Container runtimes (comma-separated: containerd,crio,docker)")]
+    #[arg(
+        long,
+        help = "Container runtimes (comma-separated: containerd,crio,docker)"
+    )]
     pub runtimes: Option<String>,
 
     #[arg(long, help = "CNI plugin (calico/flannel/cilium/weave)")]
@@ -47,12 +54,18 @@ impl Args {
         let mut config = Config::new();
 
         config.os = self.os.as_ref().and_then(|s| Os::from_str(s));
-        config.distribution = self.distribution.as_ref().and_then(|s| Distribution::from_str(s));
-        config.role = self.role.as_ref().and_then(|s| match s.to_lowercase().as_str() {
-            "master" | "control-plane" => Some(Role::Master),
-            "worker" | "node" => Some(Role::Worker),
-            _ => None,
-        });
+        config.distribution = self
+            .distribution
+            .as_ref()
+            .and_then(|s| Distribution::from_str(s));
+        config.role = self
+            .role
+            .as_ref()
+            .and_then(|s| match s.to_lowercase().as_str() {
+                "master" | "control-plane" => Some(Role::Master),
+                "worker" | "node" => Some(Role::Worker),
+                _ => None,
+            });
 
         if let Some(runtimes) = &self.runtimes {
             config.runtimes = runtimes
@@ -72,7 +85,10 @@ impl Args {
 
         config.worker_master_ip = self.master_ip.clone();
         config.worker_token = self.token.clone();
-        config.script_path = self.script_path.clone().unwrap_or_else(|| "install-k8s.sh".to_string());
+        config.script_path = self
+            .script_path
+            .clone()
+            .unwrap_or_else(|| "install-k8s.sh".to_string());
         config.execute_after = self.execute;
 
         config

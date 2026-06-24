@@ -3,10 +3,7 @@ use ratatui::{
     layout::{Alignment, Constraint, Direction, Layout, Rect},
     style::{Color, Modifier, Style, Stylize},
     text::{Line, Span, Text},
-    widgets::{
-        Block, BorderType, Borders, List, ListItem, ListState,
-        Paragraph, Wrap,
-    },
+    widgets::{Block, BorderType, Borders, List, ListItem, ListState, Paragraph, Wrap},
     Frame,
 };
 use std::io;
@@ -235,8 +232,7 @@ fn render_header(frame: &mut Frame, area: Rect, app: &App) {
             Style::new().cyan().add_modifier(Modifier::BOLD),
         )))
         .title(
-            Line::from(Span::styled(&step_text, Style::new().dim()))
-                .alignment(Alignment::Right),
+            Line::from(Span::styled(&step_text, Style::new().dim())).alignment(Alignment::Right),
         );
 
     frame.render_widget(header, area);
@@ -245,12 +241,44 @@ fn render_header(frame: &mut Frame, area: Rect, app: &App) {
 fn render_content(frame: &mut Frame, area: Rect, app: &mut App) {
     match app.screen {
         Screen::Welcome => render_welcome(frame, area),
-        Screen::OsSelection => render_list_screen(frame, area, "Select Operating System", Os::all(), &mut app.os_state),
-        Screen::Distribution => render_list_screen(frame, area, "Select Kubernetes Distribution", Distribution::all(), &mut app.dist_state),
+        Screen::OsSelection => render_list_screen(
+            frame,
+            area,
+            "Select Operating System",
+            Os::all(),
+            &mut app.os_state,
+        ),
+        Screen::Distribution => render_list_screen(
+            frame,
+            area,
+            "Select Kubernetes Distribution",
+            Distribution::all(),
+            &mut app.dist_state,
+        ),
         Screen::Role => render_role_screen(frame, area, app),
-        Screen::RuntimeSelection => render_multi_select_screen(frame, area, "Select Container Runtime(s)", Runtime::all(), &app.runtime_selected, &mut app.runtime_list_state),
-        Screen::CniSelection => render_list_screen(frame, area, "Select CNI Network Plugin", Cni::all(), &mut app.cni_state),
-        Screen::AddonsSelection => render_multi_select_screen(frame, area, "Select Addons", Addon::all(), &app.addon_selected, &mut app.addon_list_state),
+        Screen::RuntimeSelection => render_multi_select_screen(
+            frame,
+            area,
+            "Select Container Runtime(s)",
+            Runtime::all(),
+            &app.runtime_selected,
+            &mut app.runtime_list_state,
+        ),
+        Screen::CniSelection => render_list_screen(
+            frame,
+            area,
+            "Select CNI Network Plugin",
+            Cni::all(),
+            &mut app.cni_state,
+        ),
+        Screen::AddonsSelection => render_multi_select_screen(
+            frame,
+            area,
+            "Select Addons",
+            Addon::all(),
+            &app.addon_selected,
+            &mut app.addon_list_state,
+        ),
         Screen::WorkerConfig => render_worker_config(frame, area, app),
         Screen::Review => render_review(frame, area, app),
         Screen::Output => render_output(frame, area, app),
@@ -285,7 +313,10 @@ fn render_welcome(frame: &mut Frame, area: Rect) {
             } else if s.starts_with("   ║") {
                 Line::from(Span::styled(*s, Style::new().cyan()))
             } else if s.contains("k8s-installer") {
-                Line::from(Span::styled(*s, Style::new().cyan().add_modifier(Modifier::BOLD)))
+                Line::from(Span::styled(
+                    *s,
+                    Style::new().cyan().add_modifier(Modifier::BOLD),
+                ))
             } else {
                 Line::from(Span::raw(*s))
             }
@@ -318,7 +349,10 @@ fn render_list_screen<'a, T: 'a>(
         .collect();
 
     let selected_idx = state.selected().unwrap_or(0);
-    let description = items.get(selected_idx).map(|(_, _, desc)| *desc).unwrap_or("");
+    let description = items
+        .get(selected_idx)
+        .map(|(_, _, desc)| *desc)
+        .unwrap_or("");
 
     let list = List::new(list_items)
         .block(
@@ -338,11 +372,7 @@ fn render_list_screen<'a, T: 'a>(
 
     frame.render_stateful_widget(list, chunks[0], state);
 
-    let info = Paragraph::new(Line::from(Span::styled(
-        description,
-        Style::new().dim(),
-    )))
-    .block(
+    let info = Paragraph::new(Line::from(Span::styled(description, Style::new().dim()))).block(
         Block::default()
             .borders(Borders::ALL)
             .border_type(BorderType::Rounded)
@@ -353,8 +383,14 @@ fn render_list_screen<'a, T: 'a>(
 
 fn render_role_screen(frame: &mut Frame, area: Rect, app: &mut App) {
     let items = [
-        ("Master (control-plane)", "Installs control-plane components, CNI, and addons"),
-        ("Worker (node)", "Installs runtimes and joins an existing cluster"),
+        (
+            "Master (control-plane)",
+            "Installs control-plane components, CNI, and addons",
+        ),
+        (
+            "Worker (node)",
+            "Installs runtimes and joins an existing cluster",
+        ),
     ];
 
     let chunks = Layout::default()
@@ -362,10 +398,7 @@ fn render_role_screen(frame: &mut Frame, area: Rect, app: &mut App) {
         .constraints([Constraint::Min(1), Constraint::Length(4)])
         .split(area);
 
-    let list_items: Vec<ListItem> = items
-        .iter()
-        .map(|(name, _)| ListItem::new(*name))
-        .collect();
+    let list_items: Vec<ListItem> = items.iter().map(|(name, _)| ListItem::new(*name)).collect();
 
     let selected_idx = app.role_state.selected().unwrap_or(0);
     let description = items.get(selected_idx).map(|(_, d)| *d).unwrap_or("");
@@ -388,11 +421,7 @@ fn render_role_screen(frame: &mut Frame, area: Rect, app: &mut App) {
 
     frame.render_stateful_widget(list, chunks[0], &mut app.role_state);
 
-    let info = Paragraph::new(Line::from(Span::styled(
-        description,
-        Style::new().dim(),
-    )))
-    .block(
+    let info = Paragraph::new(Line::from(Span::styled(description, Style::new().dim()))).block(
         Block::default()
             .borders(Borders::ALL)
             .border_type(BorderType::Rounded)
@@ -525,13 +554,20 @@ fn render_review(frame: &mut Frame, area: Rect, app: &mut App) {
         .unwrap_or("Not set");
     lines.push(Line::from(format!(" {:<16}  {}", "OS:", os_val)));
 
-    let dist_val = app.config.distribution.and_then(|d| {
-        Distribution::all()
-            .iter()
-            .find(|(v, _, _)| *v == d)
-            .map(|(_, n, _)| *n)
-    }).unwrap_or("Not set");
-    lines.push(Line::from(format!(" {:<16}  {}", "Distribution:", dist_val)));
+    let dist_val = app
+        .config
+        .distribution
+        .and_then(|d| {
+            Distribution::all()
+                .iter()
+                .find(|(v, _, _)| *v == d)
+                .map(|(_, n, _)| *n)
+        })
+        .unwrap_or("Not set");
+    lines.push(Line::from(format!(
+        " {:<16}  {}",
+        "Distribution:", dist_val
+    )));
 
     let role_val = match app.config.role {
         Some(Role::Master) => "Master (control-plane)",
@@ -559,12 +595,16 @@ fn render_review(frame: &mut Frame, area: Rect, app: &mut App) {
     )));
 
     if app.config.role == Some(Role::Master) {
-        let cni_val = app.config.cni.and_then(|c| {
-            Cni::all()
-                .iter()
-                .find(|(v, _, _)| *v == c)
-                .map(|(_, n, _)| *n)
-        }).unwrap_or("Not set");
+        let cni_val = app
+            .config
+            .cni
+            .and_then(|c| {
+                Cni::all()
+                    .iter()
+                    .find(|(v, _, _)| *v == c)
+                    .map(|(_, n, _)| *n)
+            })
+            .unwrap_or("Not set");
         lines.push(Line::from(format!(" {:<16}  {}", "CNI:", cni_val)));
 
         let addon_vals: Vec<&str> = app
@@ -584,10 +624,7 @@ fn render_review(frame: &mut Frame, area: Rect, app: &mut App) {
         } else {
             addon_vals.join(", ")
         };
-        lines.push(Line::from(format!(
-            " {:<16}  {}",
-            "Addons:", addon_str
-        )));
+        lines.push(Line::from(format!(" {:<16}  {}", "Addons:", addon_str)));
     }
 
     if let Some(ip) = &app.config.worker_master_ip {
@@ -675,7 +712,9 @@ fn render_footer(frame: &mut Frame, area: Rect, app: &App) {
             "Tab Switch field  |  Type to enter  |  Enter Confirm  |  Esc Back  |  q Quit"
         }
         Screen::Review => "Enter Generate script  |  Esc Back  |  q Quit",
-        Screen::Output => "Type path  |  Space Toggle execute  |  Enter Confirm  |  Esc Back  |  q Quit",
+        Screen::Output => {
+            "Type path  |  Space Toggle execute  |  Enter Confirm  |  Esc Back  |  q Quit"
+        }
         Screen::Done => "",
     };
 
@@ -801,7 +840,8 @@ fn handle_key(app: &mut App, key: KeyCode) -> io::Result<()> {
             KeyCode::Delete => {
                 if app.worker_focus == 0 && app.worker_ip_cursor < app.worker_ip.len() {
                     app.worker_ip.remove(app.worker_ip_cursor);
-                } else if app.worker_focus == 1 && app.worker_token_cursor < app.worker_token.len() {
+                } else if app.worker_focus == 1 && app.worker_token_cursor < app.worker_token.len()
+                {
                     app.worker_token.remove(app.worker_token_cursor);
                 }
             }
@@ -815,7 +855,8 @@ fn handle_key(app: &mut App, key: KeyCode) -> io::Result<()> {
             KeyCode::Right => {
                 if app.worker_focus == 0 && app.worker_ip_cursor < app.worker_ip.len() {
                     app.worker_ip_cursor += 1;
-                } else if app.worker_focus == 1 && app.worker_token_cursor < app.worker_token.len() {
+                } else if app.worker_focus == 1 && app.worker_token_cursor < app.worker_token.len()
+                {
                     app.worker_token_cursor += 1;
                 }
             }
