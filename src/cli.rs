@@ -1,5 +1,39 @@
 use crate::config::*;
-use clap::Parser;
+use clap::{Parser, ValueEnum};
+
+#[derive(Clone, Copy, ValueEnum)]
+pub enum CliScriptFormat {
+    Bash,
+    Ps1,
+}
+
+impl From<CliScriptFormat> for ScriptFormat {
+    fn from(v: CliScriptFormat) -> Self {
+        match v {
+            CliScriptFormat::Bash => ScriptFormat::Bash,
+            CliScriptFormat::Ps1 => ScriptFormat::PowerShell,
+        }
+    }
+}
+
+#[derive(Clone, Copy, ValueEnum)]
+pub enum CliPackageManager {
+    Winget,
+    Chocolatey,
+    Scoop,
+    Direct,
+}
+
+impl From<CliPackageManager> for PackageManager {
+    fn from(v: CliPackageManager) -> Self {
+        match v {
+            CliPackageManager::Winget => PackageManager::Winget,
+            CliPackageManager::Chocolatey => PackageManager::Chocolatey,
+            CliPackageManager::Scoop => PackageManager::Scoop,
+            CliPackageManager::Direct => PackageManager::Direct,
+        }
+    }
+}
 
 #[derive(Parser)]
 #[command(name = "k8s-installer", about = "Interactive Kubernetes installer TUI")]
@@ -43,6 +77,16 @@ pub struct Args {
 
     #[arg(long, help = "Join token for worker")]
     pub token: Option<String>,
+
+    #[arg(long, value_enum, help = "Output script format (bash/ps1)")]
+    pub format: Option<CliScriptFormat>,
+
+    #[arg(
+        long,
+        value_enum,
+        help = "Package manager for Windows tools (winget/chocolatey/scoop/direct)"
+    )]
+    pub package_manager: Option<CliPackageManager>,
 }
 
 impl Args {
@@ -88,6 +132,18 @@ impl Args {
             .unwrap_or_else(|| "install-k8s.sh".to_string());
         config.execute_after = self.execute;
 
+        if let Some(fmt) = self.format {
+            config.format = fmt.into();
+        }
+        if let Some(pm) = self.package_manager {
+            config.package_manager = pm.into();
+        }
+
+        // Auto-append .ps1 extension for PowerShell format
+        if config.format == ScriptFormat::PowerShell && !config.script_path.ends_with(".ps1") {
+            config.script_path = config.script_path.trim_end_matches(".sh").to_string() + ".ps1";
+        }
+
         config
     }
 }
@@ -110,6 +166,8 @@ mod tests {
             addons: None,
             master_ip: None,
             token: None,
+            format: None,
+            package_manager: None,
         };
         assert!(args.has_non_interactive_config());
     }
@@ -128,6 +186,8 @@ mod tests {
             addons: None,
             master_ip: None,
             token: None,
+            format: None,
+            package_manager: None,
         };
         assert!(!args.has_non_interactive_config());
     }
@@ -146,6 +206,8 @@ mod tests {
             addons: None,
             master_ip: None,
             token: None,
+            format: None,
+            package_manager: None,
         };
         let config = args.to_config();
         assert_eq!(config.os, Some(Os::Ubuntu));
@@ -171,6 +233,8 @@ mod tests {
             addons: Some("helm,metrics-server".to_string()),
             master_ip: Some("192.168.1.100".to_string()),
             token: Some("abc123".to_string()),
+            format: None,
+            package_manager: None,
         };
         let config = args.to_config();
         assert_eq!(config.os, Some(Os::Debian));
@@ -199,6 +263,8 @@ mod tests {
             addons: None,
             master_ip: None,
             token: None,
+            format: None,
+            package_manager: None,
         };
         let config = args.to_config();
         assert_eq!(config.role, Some(Role::Master));
@@ -218,8 +284,75 @@ mod tests {
             addons: None,
             master_ip: None,
             token: None,
+            format: None,
+            package_manager: None,
         };
         let config = args.to_config();
         assert_eq!(config.role, Some(Role::Worker));
+    }
+
+    #[test]
+    fn to_config_format_ps1() {
+        let args = Args {
+            simple: false,
+            script_path: None,
+            execute: false,
+            os: Some("ubuntu".to_string()),
+            distribution: Some("kind".to_string()),
+            role: Some("master".to_string()),
+            runtimes: None,
+            cni: None,
+            addons: None,
+            master_ip: None,
+            token: None,
+            format: Some(CliScriptFormat::Ps1),
+            package_manager: None,
+        };
+        let config = args.to_config();
+        assert_eq!(config.format, ScriptFormat::PowerShell);
+        assert_eq!(config.script_path, "install-k8s.ps1");
+    }
+
+    #[test]
+    fn to_config_format_ps1_custom_path() {
+        let args = Args {
+            simple: false,
+            script_path: Some("my-script.sh".to_string()),
+            execute: false,
+            os: Some("ubuntu".to_string()),
+            distribution: Some("minikube".to_string()),
+            role: Some("master".to_string()),
+            runtimes: None,
+            cni: None,
+            addons: None,
+            master_ip: None,
+            token: None,
+            format: Some(CliScriptFormat::Ps1),
+            package_manager: None,
+        };
+        let config = args.to_config();
+        assert_eq!(config.format, ScriptFormat::PowerShell);
+        assert_eq!(config.script_path, "my-script.ps1");
+    }
+
+    #[test]
+    fn to_config_package_manager() {
+        let args = Args {
+            simple: false,
+            script_path: None,
+            execute: false,
+            os: Some("ubuntu".to_string()),
+            distribution: Some("kind".to_string()),
+            role: Some("master".to_string()),
+            runtimes: None,
+            cni: None,
+            addons: None,
+            master_ip: None,
+            token: None,
+            format: Some(CliScriptFormat::Ps1),
+            package_manager: Some(CliPackageManager::Chocolatey),
+        };
+        let config = args.to_config();
+        assert_eq!(config.package_manager, PackageManager::Chocolatey);
     }
 }
