@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.1.1] - 2026-06-24
+
+### Fixed
+
+- k3s worker join command now uses actual master IP/token instead of literal placeholders
+- TUI version display (ratatui + dialoguer) now syncs with Cargo.toml via CARGO_PKG_VERSION
+- Logo spacing in dialoguer backend welcome screen
+
 ## [0.1.0] - 2026-06-24
 
 ### Added

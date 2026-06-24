@@ -220,7 +220,8 @@ fn render(frame: &mut Frame, app: &mut App) {
 
 fn render_header(frame: &mut Frame, area: Rect, app: &App) {
     let (step, total) = app.screen_index();
-    let title = " k8s-installer  v0.1.0 ";
+    const VERSION: &str = env!("CARGO_PKG_VERSION");
+    let title = format!(" k8s-installer  v{} ", VERSION);
     let step_text = format!(" Step {}/{} ", step, total);
 
     let header = Block::default()

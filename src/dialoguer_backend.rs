@@ -3,6 +3,8 @@ use dialoguer::{Confirm, Input, MultiSelect, Select};
 
 use crate::config::*;
 
+const VERSION: &str = env!("CARGO_PKG_VERSION");
+
 pub fn run_wizard() -> Result<Config, Box<dyn std::error::Error>> {
     println!();
     println!(
@@ -11,7 +13,7 @@ pub fn run_wizard() -> Result<Config, Box<dyn std::error::Error>> {
     );
     println!(
         "{}",
-        style("║       k8s-installer v0.1.0         ║")
+        style(format!("║       k8s-installer v{}         ║", VERSION))
             .bold()
             .cyan()
     );
