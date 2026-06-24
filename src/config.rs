@@ -196,6 +196,86 @@ pub enum Addon {
     StorageRookCeph,
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum ScriptFormat {
+    #[default]
+    Bash,
+    PowerShell,
+}
+
+impl ScriptFormat {
+    pub fn all() -> &'static [(ScriptFormat, &'static str, &'static str)] {
+        &[
+            (ScriptFormat::Bash, "Bash", "Linux/macOS (default)"),
+            (
+                ScriptFormat::PowerShell,
+                "PowerShell",
+                "Windows (kind/minikube via Docker Desktop)",
+            ),
+        ]
+    }
+}
+
+impl std::str::FromStr for ScriptFormat {
+    type Err = ();
+    fn from_str(s: &str) -> Result<Self, Self::Err> {
+        match s.to_lowercase().as_str() {
+            "bash" | "sh" => Ok(ScriptFormat::Bash),
+            "ps1" | "powershell" | "pwsh" => Ok(ScriptFormat::PowerShell),
+            _ => Err(()),
+        }
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum PackageManager {
+    #[default]
+    Winget,
+    Chocolatey,
+    Scoop,
+    Direct,
+}
+
+impl PackageManager {
+    pub fn all() -> &'static [(PackageManager, &'static str, &'static str)] {
+        &[
+            (
+                PackageManager::Winget,
+                "winget",
+                "Windows Package Manager (built-in Win10+)",
+            ),
+            (
+                PackageManager::Chocolatey,
+                "chocolatey",
+                "Chocolatey (choco)",
+            ),
+            (
+                PackageManager::Scoop,
+                "scoop",
+                "Scoop command-line installer",
+            ),
+            (
+                PackageManager::Direct,
+                "direct",
+                "Direct download from GitHub releases",
+            ),
+        ]
+    }
+}
+
+impl std::str::FromStr for PackageManager {
+    type Err = ();
+    fn from_str(s: &str) -> Result<Self, Self::Err> {
+        match s.to_lowercase().as_str() {
+            "winget" | "winget.exe" => Ok(PackageManager::Winget),
+            "choco" | "chocolatey" => Ok(PackageManager::Chocolatey),
+            "scoop" => Ok(PackageManager::Scoop),
+            "direct" | "download" => Ok(PackageManager::Direct),
+            _ => Err(()),
+        }
+    }
+}
+
 impl Addon {
     pub fn all() -> &'static [(Addon, &'static str, &'static str)] {
         &[
@@ -270,6 +350,8 @@ pub struct Config {
     pub worker_token: Option<String>,
     pub script_path: String,
     pub execute_after: bool,
+    pub format: ScriptFormat,
+    pub package_manager: PackageManager,
 }
 
 impl Default for Config {
@@ -285,6 +367,8 @@ impl Default for Config {
             worker_token: None,
             script_path: "install-k8s.sh".to_string(),
             execute_after: false,
+            format: ScriptFormat::Bash,
+            package_manager: PackageManager::Winget,
         }
     }
 }
@@ -417,6 +501,63 @@ mod tests {
     }
 
     #[test]
+    fn script_format_from_str_valid() {
+        assert_eq!("bash".parse::<ScriptFormat>(), Ok(ScriptFormat::Bash));
+        assert_eq!("sh".parse::<ScriptFormat>(), Ok(ScriptFormat::Bash));
+        assert_eq!("ps1".parse::<ScriptFormat>(), Ok(ScriptFormat::PowerShell));
+        assert_eq!(
+            "powershell".parse::<ScriptFormat>(),
+            Ok(ScriptFormat::PowerShell)
+        );
+        assert_eq!("pwsh".parse::<ScriptFormat>(), Ok(ScriptFormat::PowerShell));
+    }
+
+    #[test]
+    fn script_format_from_str_invalid() {
+        assert_eq!("zsh".parse::<ScriptFormat>(), Err(()));
+    }
+
+    #[test]
+    fn script_format_all_has_correct_count() {
+        assert_eq!(ScriptFormat::all().len(), 2);
+    }
+
+    #[test]
+    fn package_manager_from_str_valid() {
+        assert_eq!(
+            "winget".parse::<PackageManager>(),
+            Ok(PackageManager::Winget)
+        );
+        assert_eq!(
+            "choco".parse::<PackageManager>(),
+            Ok(PackageManager::Chocolatey)
+        );
+        assert_eq!(
+            "chocolatey".parse::<PackageManager>(),
+            Ok(PackageManager::Chocolatey)
+        );
+        assert_eq!("scoop".parse::<PackageManager>(), Ok(PackageManager::Scoop));
+        assert_eq!(
+            "direct".parse::<PackageManager>(),
+            Ok(PackageManager::Direct)
+        );
+        assert_eq!(
+            "download".parse::<PackageManager>(),
+            Ok(PackageManager::Direct)
+        );
+    }
+
+    #[test]
+    fn package_manager_from_str_invalid() {
+        assert_eq!("apt".parse::<PackageManager>(), Err(()));
+    }
+
+    #[test]
+    fn package_manager_all_has_correct_count() {
+        assert_eq!(PackageManager::all().len(), 4);
+    }
+
+    #[test]
     fn config_new_defaults() {
         let c = Config::new();
         assert_eq!(c.os, None);
@@ -427,5 +568,7 @@ mod tests {
         assert!(c.addons.is_empty());
         assert_eq!(c.script_path, "install-k8s.sh");
         assert!(!c.execute_after);
+        assert_eq!(c.format, ScriptFormat::Bash);
+        assert_eq!(c.package_manager, PackageManager::Winget);
     }
 }

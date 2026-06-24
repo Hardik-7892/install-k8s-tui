@@ -146,10 +146,42 @@ pub fn run_wizard() -> Result<Config, Box<dyn std::error::Error>> {
         std::process::exit(0);
     }
 
+    // Format selection
+    println!();
+    let format_items: Vec<&str> = ScriptFormat::all()
+        .iter()
+        .map(|(_, name, _)| *name)
+        .collect();
+    let format_idx = Select::new()
+        .with_prompt("Select output script format")
+        .items(&format_items)
+        .default(0)
+        .interact()?;
+    config.format = ScriptFormat::all()[format_idx].0;
+
+    // Package manager (Windows only)
+    if config.format == ScriptFormat::PowerShell {
+        let pm_items: Vec<&str> = PackageManager::all()
+            .iter()
+            .map(|(_, name, _)| *name)
+            .collect();
+        let pm_idx = Select::new()
+            .with_prompt("Select package manager for Windows tool installation")
+            .items(&pm_items)
+            .default(0)
+            .interact()?;
+        config.package_manager = PackageManager::all()[pm_idx].0;
+    }
+
     // Output options
+    let default_path = if config.format == ScriptFormat::PowerShell {
+        "install-k8s.ps1".to_string()
+    } else {
+        "install-k8s.sh".to_string()
+    };
     let path: String = Input::new()
         .with_prompt("Save script as")
-        .default("install-k8s.sh".to_string())
+        .default(default_path)
         .interact_text()?;
     config.script_path = path;
 
