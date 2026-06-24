@@ -21,6 +21,8 @@ enum Screen {
     AddonsSelection,
     WorkerConfig,
     Review,
+    FormatSelection,
+    FormatPackageManager,
     Output,
     Done,
 }
@@ -49,6 +51,9 @@ struct App {
     script_path: String,
     script_cursor: usize,
     execute_after: bool,
+
+    format_state: ListState,
+    pm_state: ListState,
 }
 
 impl App {
@@ -65,6 +70,10 @@ impl App {
         runtime_list_state.select(Some(0));
         let mut addon_list_state = ListState::default();
         addon_list_state.select(Some(0));
+        let mut format_state = ListState::default();
+        format_state.select(Some(0));
+        let mut pm_state = ListState::default();
+        pm_state.select(Some(0));
 
         Self {
             screen: Screen::Welcome,
@@ -86,6 +95,8 @@ impl App {
             script_path: "install-k8s.sh".to_string(),
             script_cursor: 15,
             execute_after: false,
+            format_state,
+            pm_state,
         }
     }
 
@@ -102,7 +113,9 @@ impl App {
             Screen::CniSelection => Screen::AddonsSelection,
             Screen::AddonsSelection => Screen::Review,
             Screen::WorkerConfig => Screen::Review,
-            Screen::Review => Screen::Output,
+            Screen::Review => Screen::FormatSelection,
+            Screen::FormatSelection => Screen::FormatPackageManager,
+            Screen::FormatPackageManager => Screen::Output,
             Screen::Output => Screen::Done,
             Screen::Done => Screen::Done,
         };
@@ -125,7 +138,9 @@ impl App {
                     Screen::WorkerConfig
                 }
             }
-            Screen::Output => Screen::Review,
+            Screen::FormatSelection => Screen::Review,
+            Screen::FormatPackageManager => Screen::FormatSelection,
+            Screen::Output => Screen::FormatPackageManager,
             Screen::Done => Screen::Output,
         };
     }
@@ -140,6 +155,8 @@ impl App {
             Screen::CniSelection,
             Screen::AddonsSelection,
             Screen::Review,
+            Screen::FormatSelection,
+            Screen::FormatPackageManager,
             Screen::Output,
         ];
         let worker_path: Vec<Screen> = vec![
@@ -150,6 +167,8 @@ impl App {
             Screen::RuntimeSelection,
             Screen::WorkerConfig,
             Screen::Review,
+            Screen::FormatSelection,
+            Screen::FormatPackageManager,
             Screen::Output,
         ];
         let path = if self.config.role == Some(Role::Worker) {
@@ -282,6 +301,20 @@ fn render_content(frame: &mut Frame, area: Rect, app: &mut App) {
         ),
         Screen::WorkerConfig => render_worker_config(frame, area, app),
         Screen::Review => render_review(frame, area, app),
+        Screen::FormatSelection => render_list_screen(
+            frame,
+            area,
+            "Select Script Format",
+            ScriptFormat::all(),
+            &mut app.format_state,
+        ),
+        Screen::FormatPackageManager => render_list_screen(
+            frame,
+            area,
+            "Select Package Manager (for Windows tools)",
+            PackageManager::all(),
+            &mut app.pm_state,
+        ),
         Screen::Output => render_output(frame, area, app),
         Screen::Done => render_done(frame, area),
     }
@@ -655,6 +688,7 @@ fn render_output(frame: &mut Frame, area: Rect, app: &mut App) {
         .constraints([
             Constraint::Length(5),
             Constraint::Length(3),
+            Constraint::Length(3),
             Constraint::Min(1),
         ])
         .split(area);
@@ -681,6 +715,19 @@ fn render_output(frame: &mut Frame, area: Rect, app: &mut App) {
             .border_type(BorderType::Rounded),
     );
     frame.render_widget(exec_para, chunks[1]);
+
+    let format_name = match app.config.format {
+        ScriptFormat::Bash => "Bash (Linux/macOS)",
+        ScriptFormat::PowerShell => "PowerShell (Windows)",
+    };
+    let format_text = format!(" Format: {}", format_name);
+    let format_para = Paragraph::new(format_text).block(
+        Block::default()
+            .borders(Borders::ALL)
+            .border_type(BorderType::Rounded)
+            .border_style(Style::new().dim()),
+    );
+    frame.render_widget(format_para, chunks[2]);
 }
 
 fn render_done(frame: &mut Frame, area: Rect) {
@@ -701,9 +748,12 @@ fn render_done(frame: &mut Frame, area: Rect) {
 fn render_footer(frame: &mut Frame, area: Rect, app: &App) {
     let hints = match app.screen {
         Screen::Welcome => "Press any key to continue",
-        Screen::OsSelection | Screen::Distribution | Screen::Role | Screen::CniSelection => {
-            "↑↓ Navigate  |  Enter Select  |  Esc Back  |  q Quit"
-        }
+        Screen::OsSelection
+        | Screen::Distribution
+        | Screen::Role
+        | Screen::CniSelection
+        | Screen::FormatSelection
+        | Screen::FormatPackageManager => "↑↓ Navigate  |  Enter Select  |  Esc Back  |  q Quit",
         Screen::RuntimeSelection | Screen::AddonsSelection => {
             "↑↓ Navigate  |  Space Toggle  |  Enter Confirm  |  Esc Back  |  q Quit"
         }
@@ -895,6 +945,26 @@ fn handle_key(app: &mut App, key: KeyCode) -> io::Result<()> {
             }
             _ => {}
         },
+        Screen::FormatSelection => {
+            if handle_list_nav(key, &mut app.format_state, ScriptFormat::all().len()) {
+                let idx = app.format_state.selected().unwrap_or(0);
+                app.config.format = ScriptFormat::all()[idx].0;
+                app.next_screen();
+            }
+            if handle_back_or_quit(key, app) {
+                return Ok(());
+            }
+        }
+        Screen::FormatPackageManager => {
+            if handle_list_nav(key, &mut app.pm_state, PackageManager::all().len()) {
+                let idx = app.pm_state.selected().unwrap_or(0);
+                app.config.package_manager = PackageManager::all()[idx].0;
+                app.next_screen();
+            }
+            if handle_back_or_quit(key, app) {
+                return Ok(());
+            }
+        }
         Screen::Output => match key {
             KeyCode::Char(' ') => {
                 app.execute_after = !app.execute_after;
@@ -934,7 +1004,11 @@ fn handle_key(app: &mut App, key: KeyCode) -> io::Result<()> {
                 app.script_cursor = app.script_path.len();
             }
             KeyCode::Enter => {
-                app.config.script_path = app.script_path.clone();
+                let mut path = app.script_path.clone();
+                if app.config.format == ScriptFormat::PowerShell && !path.ends_with(".ps1") {
+                    path = path.trim_end_matches(".sh").to_string() + ".ps1";
+                }
+                app.config.script_path = path;
                 app.config.execute_after = app.execute_after;
                 app.should_quit = true;
             }
