@@ -2,6 +2,7 @@ pub mod cli;
 pub mod config;
 pub mod dialoguer_backend;
 pub mod generator;
+pub mod generator_ps1;
 pub mod ratatui_backend;
 
 use clap::Parser;
