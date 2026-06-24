@@ -1,0 +1,19 @@
+[package]
+name = "k8s-installer"
+version = "0.1.0"
+edition = "2021"
+
+[lib]
+name = "k8s_installer"
+path = "src/lib.rs"
+
+[[bin]]
+name = "k8s-installer"
+path = "src/main.rs"
+
+[dependencies]
+ratatui = { version = "0.28", features = ["crossterm"] }
+crossterm = "0.28"
+dialoguer = "0.11"
+clap = { version = "4", features = ["derive"] }
+console = "0.15"
